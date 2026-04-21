@@ -1073,5 +1073,3 @@ if you fired `simulate_alerts`. The Evaluation page populates once
 ---
 
 **Project delivered in 11 stages. 106 source files. 84 tests, all green.**
-#   F e d e r a t e d - l e a r n i n g  
- 
