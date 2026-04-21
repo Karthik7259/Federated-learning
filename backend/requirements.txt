@@ -1,0 +1,33 @@
+# Core ML
+torch==2.2.2
+numpy==1.26.4
+pandas==2.2.2
+scikit-learn==1.4.2
+pyarrow==15.0.2
+
+# Federated learning
+flwr[simulation]==1.8.0
+grpcio==1.62.1
+
+# Differential privacy
+opacus==1.4.1
+
+# API / real-time
+flask==3.0.3
+flask-cors==4.0.1
+flask-socketio==5.3.6
+eventlet==0.35.2
+python-socketio==5.11.2
+
+# Config / utilities
+pyyaml==6.0.1
+python-dotenv==1.0.1
+
+# Reporting
+jinja2==3.1.4
+matplotlib==3.8.4
+seaborn==0.13.2
+
+# Testing
+pytest==8.2.0
+pytest-mock==3.14.0

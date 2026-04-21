@@ -1,0 +1,90 @@
+# ------------------------------------------------------------
+# Federated IDS — default configuration
+# All hyperparameters live here. No values are hardcoded in code.
+# ------------------------------------------------------------
+
+seed: 42
+
+data:
+  raw_dir: "data"                   # CICIDS-2017 CSVs
+  partitions_dir: "data/partitions"
+  num_clients: 3
+  dirichlet_alpha: 0.5
+  test_size: 0.2
+  num_features: 78
+  sequence_length: 10               # LSTM sliding-window length
+  benign_label: "BENIGN"
+  attack_categories:
+    - DDoS
+    - BruteForce
+    - PortScan
+    - Botnet
+    - WebAttack
+    - Infiltration
+
+model:
+  input_dim: 78
+  lstm_hidden: [128, 64]            # encoder layers (decoder mirrored)
+  latent_dim: 32
+  dropout: 0.1
+
+training:
+  local_epochs: 5
+  batch_size: 256
+  lr: 0.001
+  optimizer: "adam"
+
+federated:
+  rounds: 50
+  min_available_clients: 3
+  min_fit_clients: 3
+  fraction_fit: 1.0
+  fraction_evaluate: 1.0
+  strategy: "fedavg"
+  log_path: "backend/logs/rounds.jsonl"
+
+privacy:
+  enabled: false
+  target_epsilon: 1.0
+  target_delta: 1.0e-5
+  max_grad_norm: 1.0                # L2 per-sample clipping
+  noise_multiplier: null            # auto-computed from (eps, delta) if null
+
+server:
+  host: "0.0.0.0"
+  port: 8443
+  tls:
+    enabled: true
+    ca_cert: "backend/certs/ca.crt"
+    server_cert: "backend/certs/server.crt"
+    server_key: "backend/certs/server.key"
+
+api:
+  host: "0.0.0.0"
+  port: 5000
+  sqlite_path: "backend/src/api/events.db"
+  cors_origins:
+    - "http://localhost:3000"
+    - "http://localhost:5173"
+  smtp:
+    enabled: false
+    host: "smtp.example.com"
+    port: 587
+    user: ""
+    password: ""
+    from_addr: "ids-alerts@example.com"
+    to_addr: "soc@example.com"
+    min_severity: "high"
+
+detection:
+  threshold_percentile: 99.0        # reconstruction-error threshold on benign
+  classifier:
+    kind: "random_forest"
+    n_estimators: 200
+    max_depth: null
+    n_jobs: -1
+
+evaluation:
+  report_dir: "backend/src/evaluation/reports"
+  epsilon_sweep: [0.1, 0.5, 1.0, 2.0, 5.0, 10.0]
+  compare_modes: ["federated", "centralized", "local_only"]

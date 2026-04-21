@@ -1,0 +1,11 @@
+# Flask + Socket.IO dashboard API.
+ARG BACKEND_BASE=federated-ids-backend-base:latest
+FROM ${BACKEND_BASE}
+
+EXPOSE 5000
+
+# Healthcheck — the frontend's nginx waits for /api/health to come up.
+HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=5 \
+    CMD curl -fsS http://localhost:5000/api/health || exit 1
+
+CMD ["python", "-m", "src.api.app", "--config", "backend/configs/default.yaml"]

@@ -1,0 +1,152 @@
+# docker-compose for the full Federated IDS stack.
+#
+#   services wired:  backend-base (shared image) -> certs-init -> flower-server
+#                                                              -> client-{0,1,2}
+#                                                              -> flask-api  -> frontend
+#
+#   shared volumes:
+#     - data        (./data, partitioned CICIDS-2017 parquets, read-only to clients)
+#     - certs       (TLS material, written once by certs-init)
+#     - logs        (rounds.jsonl, written by server, tailed by flask-api)
+#     - reports     (evaluation report.html + report.json)
+#
+# Run:
+#     docker compose up --build
+#
+# Browse:
+#     http://localhost:3000
+
+name: federated-ids
+
+# -----------------------------------------------------------------------------
+# Shared build image. Every backend service FROM's this.
+# -----------------------------------------------------------------------------
+x-backend-build: &backend_build
+  context: .
+  dockerfile: docker/Dockerfile.backend-base
+  args:
+    BACKEND_BASE: federated-ids-backend-base:latest
+
+services:
+
+  # --- 1. Build shared backend image -----------------------------------------
+  backend-base:
+    image: federated-ids-backend-base:latest
+    build: *backend_build
+    command: ["python", "-c", "print('backend-base image ready')"]
+    profiles: ["build"]   # only runs during `docker compose --profile build build`
+
+  # --- 2. One-shot TLS cert generator ----------------------------------------
+  # Requires backend-base image to already exist. Build it first with:
+  #   docker compose --profile build build backend-base
+  certs-init:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.certs
+    image: federated-ids-certs:latest
+    volumes:
+      - ./backend/certs:/app/backend/certs
+    restart: "no"
+
+  # --- 3. Flower FedAvg server -----------------------------------------------
+  flower-server:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.server
+    image: federated-ids-server:latest
+    depends_on:
+      certs-init:
+        condition: service_completed_successfully
+    ports:
+      - "8443:8443"
+    volumes:
+      - ./backend/certs:/app/backend/certs:ro
+      - ./backend/configs:/app/backend/configs:ro
+      - logs:/app/backend/logs
+      - ./data:/app/data:ro
+    restart: unless-stopped
+
+  # --- 4. Three Flower clients -----------------------------------------------
+  client-0:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.client
+    image: federated-ids-client:latest
+    depends_on:
+      flower-server:
+        condition: service_started
+    environment:
+      - CLIENT_ID=0
+      - SERVER_ADDRESS=flower-server:8443
+    volumes:
+      - ./backend/certs:/app/backend/certs:ro
+      - ./backend/configs:/app/backend/configs:ro
+      - ./data:/app/data:ro
+    restart: unless-stopped
+
+  client-1:
+    image: federated-ids-client:latest
+    depends_on:
+      flower-server:
+        condition: service_started
+      client-0:
+        condition: service_started
+    environment:
+      - CLIENT_ID=1
+      - SERVER_ADDRESS=flower-server:8443
+    volumes:
+      - ./backend/certs:/app/backend/certs:ro
+      - ./backend/configs:/app/backend/configs:ro
+      - ./data:/app/data:ro
+    restart: unless-stopped
+
+  client-2:
+    image: federated-ids-client:latest
+    depends_on:
+      flower-server:
+        condition: service_started
+      client-0:
+        condition: service_started
+    environment:
+      - CLIENT_ID=2
+      - SERVER_ADDRESS=flower-server:8443
+    volumes:
+      - ./backend/certs:/app/backend/certs:ro
+      - ./backend/configs:/app/backend/configs:ro
+      - ./data:/app/data:ro
+    restart: unless-stopped
+
+  # --- 5. Flask + Socket.IO API ----------------------------------------------
+  flask-api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+    image: federated-ids-api:latest
+    depends_on:
+      certs-init:
+        condition: service_completed_successfully
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./backend/configs:/app/backend/configs:ro
+      - logs:/app/backend/logs               # shared with flower-server
+      - api-db:/app/backend/src/api          # persists events.db
+      - ./backend/src/evaluation/reports:/app/backend/src/evaluation/reports:ro
+    restart: unless-stopped
+
+  # --- 6. React dashboard (nginx-served build) -------------------------------
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.frontend
+    image: federated-ids-frontend:latest
+    depends_on:
+      flask-api:
+        condition: service_healthy
+    ports:
+      - "3000:80"
+    restart: unless-stopped
+
+volumes:
+  logs:        # rounds.jsonl shared between flower-server and flask-api
+  api-db:      # SQLite events.db survives api container restarts

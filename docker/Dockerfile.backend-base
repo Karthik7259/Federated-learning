@@ -1,0 +1,27 @@
+# Shared Python base for server / client / api.
+# This cuts image build time by ~3x vs three independent pip installs.
+FROM python:3.10-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PYTHONPATH=/app/backend
+
+WORKDIR /app
+
+# Minimal system deps: gcc for some pip wheels, openssl for cert ops.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+        build-essential \
+        openssl \
+        curl \
+ && rm -rf /var/lib/apt/lists/*
+
+# Install Python deps first so layer cache survives code edits.
+COPY backend/requirements.txt /app/backend/requirements.txt
+RUN pip install --upgrade pip \
+ && pip install --index-url https://download.pytorch.org/whl/cpu torch==2.2.2 \
+ && pip install -r /app/backend/requirements.txt
+
+# Copy the backend source. Data, certs, logs are bind-mounted at run time.
+COPY backend/ /app/backend/

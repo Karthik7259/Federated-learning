@@ -1,0 +1,14 @@
+# One-shot container that generates TLS certs if backend/certs is empty.
+# Exits with 0 after writing. Declared in docker-compose with
+# `depends_on: condition: service_completed_successfully` so every other
+# service waits until the certs are present.
+ARG BACKEND_BASE=federated-ids-backend-base:latest
+FROM ${BACKEND_BASE}
+
+CMD ["sh", "-c", "\
+  if [ -f /app/backend/certs/server.crt ] && [ -f /app/backend/certs/server.key ] && [ -f /app/backend/certs/ca.crt ]; then \
+    echo '[certs] already present, skipping'; \
+  else \
+    echo '[certs] generating self-signed TLS certs...'; \
+    python /app/backend/scripts/gen_certs.py /app/backend/certs; \
+  fi"]

@@ -1,0 +1,12 @@
+# Flower FedAvg aggregator.
+#
+# Build context: repo root (federated-ids/). Relies on the shared
+# `federated-ids-backend-base` image built by docker-compose.
+ARG BACKEND_BASE=federated-ids-backend-base:latest
+FROM ${BACKEND_BASE}
+
+EXPOSE 8443
+
+# Certs + rounds.jsonl log are shared with other services via named volumes.
+# The round log is tailed by the Flask API (/api/training/status).
+CMD ["python", "-m", "src.federated.server", "--config", "backend/configs/default.yaml"]

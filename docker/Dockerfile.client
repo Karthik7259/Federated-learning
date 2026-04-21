@@ -1,0 +1,16 @@
+# Flower client with DP-SGD training.
+#
+# CLIENT_ID is injected per replica via docker-compose so each container
+# runs against `data/partitions/client_${CLIENT_ID}.parquet`.
+ARG BACKEND_BASE=federated-ids-backend-base:latest
+FROM ${BACKEND_BASE}
+
+ENV CLIENT_ID=0 \
+    SERVER_ADDRESS=flower-server:8443
+
+# Small entrypoint so docker-compose env vars flow through to the CLI.
+RUN printf '#!/bin/sh\nset -e\nexec python -m src.federated.client --id "${CLIENT_ID}" --server "${SERVER_ADDRESS}" --config backend/configs/default.yaml\n' \
+    > /entrypoint.sh \
+ && chmod +x /entrypoint.sh
+
+CMD ["/entrypoint.sh"]

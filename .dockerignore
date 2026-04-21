@@ -1,0 +1,31 @@
+.git/
+.gitignore
+.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+# Large artifacts we don't want in the build context.
+data/
+!data/.gitkeep
+backend/logs/
+backend/src/api/events.db
+backend/src/detection/artifacts/
+backend/src/evaluation/reports/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# IDE
+.vscode/
+.idea/
+
+# Docs / images
+*.md.bak
+*.log

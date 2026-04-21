@@ -1,0 +1,106 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+*.egg-info/
+dist/
+build/
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Test / type / lint caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# PyTorch / ML artifacts
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.npy
+*.npz
+*.pkl
+*.joblib
+mlruns/
+lightning_logs/
+wandb/
+tensorboard/
+
+# Data (do NOT commit CICIDS-2017)
+data/*.csv
+data/*.parquet
+data/partitions/
+data/raw/
+data/processed/
+!data/.gitkeep
+
+# TLS certs (generated)
+backend/certs/*.pem
+backend/certs/*.key
+backend/certs/*.crt
+backend/certs/*.csr
+backend/certs/*.srl
+
+# SQLite
+*.db
+*.sqlite
+*.sqlite3
+
+# Reports / evaluation outputs
+backend/src/evaluation/reports/
+backend/logs/
+*.html.bak
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/coverage/
+frontend/.next/
+frontend/out/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# IDE / editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Logs / temp
+*.log
+logs/
+*.tmp
+*.temp
+*.bak
